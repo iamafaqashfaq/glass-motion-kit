@@ -1,0 +1,44 @@
+name: Flutter checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install official Flutter SDK
+        run: |
+          curl --fail --location --retry 3 https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.4-stable.tar.xz -o "$RUNNER_TEMP/flutter.tar.xz"
+          tar -xf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          echo "FLUTTER_ROOT=$RUNNER_TEMP/flutter" >> "$GITHUB_ENV"
+      - run: flutter --version
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test example/lib example/test
+      - run: flutter analyze --no-fatal-infos lib test
+      - run: flutter test
+      - working-directory: example
+        run: flutter pub get
+      - working-directory: example
+        run: flutter analyze --no-fatal-infos lib test
+      - working-directory: example
+        run: flutter test
+      - working-directory: example
+        run: flutter build web --release --no-web-resources-cdn
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run production browser smoke test
+        run: node tool/browser_smoke.mjs
+        env:
+          BROWSER_SCREENSHOTS: browser-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence
+          path: browser-evidence/
+          retention-days: 1
+          if-no-files-found: ignore

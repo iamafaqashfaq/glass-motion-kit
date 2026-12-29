@@ -1,0 +1,15 @@
+name: glass_motion_gallery
+description: Interactive example for Glass Motion Kit.
+publish_to: none
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  glass_motion_kit:
+    path: ../
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
